@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -40,6 +39,7 @@ import dev.anxkhn.localscale.domain.WeighContext
 import dev.anxkhn.localscale.ui.AppViewModel
 import dev.anxkhn.localscale.ui.HomeState
 import dev.anxkhn.localscale.ui.components.PrimaryCta
+import dev.anxkhn.localscale.ui.components.TinyChip
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -112,13 +112,13 @@ fun WeighScreen(
 
         if (canSave) {
             Text(MetricMath.formatWeight(weight!!, unit), style = MaterialTheme.typography.displayLarge)
-            Text("When was this?", style = MaterialTheme.typography.titleMedium)
+            Text("Optional", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 WeighContext.entries.forEach { tag ->
-                    FilterChip(
+                    TinyChip(
+                        label = tag.label,
                         selected = context == tag,
                         onClick = { context = if (context == tag) null else tag },
-                        label = { Text(tag.label) },
                     )
                 }
             }

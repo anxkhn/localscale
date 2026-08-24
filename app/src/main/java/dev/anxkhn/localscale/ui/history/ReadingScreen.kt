@@ -32,6 +32,7 @@ import dev.anxkhn.localscale.ui.AppViewModel
 import dev.anxkhn.localscale.ui.HomeState
 import dev.anxkhn.localscale.ui.components.IdealScale
 import dev.anxkhn.localscale.ui.components.MetricGrid
+import dev.anxkhn.localscale.ui.components.statusColor
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -137,8 +138,8 @@ fun MetricScreen(
         ) {
             Text(tile?.title ?: metricId, style = MaterialTheme.typography.headlineMedium)
             Text(tile?.value ?: "—", style = MaterialTheme.typography.displayLarge)
-            tile?.status?.label?.let {
-                Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
+            tile?.status?.let {
+                Text(it.label, color = statusColor(it.tone), style = MaterialTheme.typography.titleMedium)
             }
             val age = MetricMath.ageFromBirthday(profile.birthdayEpochDay, reading.takenAt)
             val current = when (metricId) {
@@ -160,18 +161,14 @@ fun MetricScreen(
             }
             current?.let { value ->
                 ReadingReport.band(metricId, value, profile.sex, age, profile.heightCm, reading.weightKg)?.let { band ->
-                    IdealScale(band)
+                    IdealScale(band, tone = tile?.status?.tone)
                 }
             }
-            Text(
-                ReadingReport.explain(
-                    metricId,
-                    profile.sex,
-                    profile.heightCm,
-                    MetricMath.ageFromBirthday(profile.birthdayEpochDay, reading.takenAt),
-                ),
-                style = MaterialTheme.typography.bodyLarge,
-            )
+            val copy = ReadingReport.copy(metricId, profile.sex, profile.heightCm, age)
+            Text(copy.range, style = MaterialTheme.typography.bodyLarge)
+            Text(copy.meaning, style = MaterialTheme.typography.bodyLarge)
+            Text(copy.ifOff, style = MaterialTheme.typography.bodyLarge)
+            Text(copy.tryThis, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }

@@ -43,6 +43,13 @@ enum class MetricSource { Scale, Profile, Derived }
  * Muscle %, bone kg, protein %, body age: scale estimates. Bands are
  * typical BIA ranges, not DXA diagnosis.
  */
+data class MetricCopy(
+    val range: String,
+    val meaning: String,
+    val ifOff: String,
+    val tryThis: String,
+)
+
 data class IdealBand(
     val min: Double,
     val idealLow: Double,
@@ -331,33 +338,140 @@ data class ReadingReport(
             }
         }
 
-        fun explain(id: String, sex: Sex, heightCm: Int, age: Int): String {
+        fun copy(id: String, sex: Sex, heightCm: Int, age: Int): MetricCopy {
+            val older = age >= 50
+            val man = sex == Sex.Male
             val ideal = MetricMath.formatWeight(ReferenceRanges.idealWeightKg(heightCm), WeightUnit.Kg)
             val bmr = ReferenceRanges.mifflinStJeor(ReferenceRanges.idealWeightKg(heightCm), heightCm, age, sex)
             return when (id) {
-                "weight" -> "Target around $ideal (BMI 22 for your height). Morning, after the toilet, is the most repeatable time."
-                "bmi" -> "WHO Asian bands: 18.5–22.9 standard, 23–24.9 overweight, 25+ obese. South Asian risk rises earlier than the global 25 line."
-                "fat" -> if (sex == Sex.Male) "ACE men: 6–17% athletic/fitness, 18–24% average, 25%+ high." else "ACE women: 14–24% athletic/fitness, 25–31% average, 32%+ high."
-                "muscle" -> if (sex == Sex.Male) "Typical BIA muscle rate for men is about 40–54%." else "Typical BIA muscle rate for women is about 30–47%."
-                "water" -> if (sex == Sex.Male) "Adult men usually sit around 50–65% body water." else "Adult women usually sit around 45–60% body water."
-                "bone" -> "Consumer scales estimate bone at about 3–5% of body weight. Not a DXA bone-density test."
-                "bmr" -> "Compared with Mifflin–St Jeor for your height and age. Predicted near $bmr kcal if you were at ideal weight."
-                "protein" -> "BIA protein is usually around 14–18%. It is estimated, not a lab value."
-                "age" -> "Body age is a BIA guess from BMI versus your real age of $age. Treat it as a trend, not a diagnosis."
-                "visceral" -> "BIA visceral index: 1–9 typical, 10–14 high, 15+ very high. Not a CT scan."
-                "subcut" -> "Fat under the skin. Often a bit high when total body fat is high."
-                "ideal" -> "BMI 22 × height². For you that is $ideal."
-                "control" -> "Current weight minus that BMI 22 target. Negative means you are under it."
-                "fatMass" -> "Weight × body-fat percent. Comes down if either weight or fat % comes down."
-                "lean" -> "Everything that is not fat: muscle, bone, water, organs."
-                "muscleMass" -> "Weight × muscle percent. A BIA estimate, not a gym DEXAscan."
-                "proteinMass" -> "Weight × protein percent. Same caveat: estimated from impedance."
-                "obese", "index" -> "Obesity rating follows WHO Asian BMI. Index is current ÷ ideal × 100. 90–110 is near target."
-                "type" -> "A simple label from fat % and muscle %. Not a medical class."
-                "hr" -> "Heart rate from the scale if it sent one."
-                "adc" -> "Raw foot-pad impedance in ohms. The scale’s only real extra number besides weight."
-                else -> ReadingReport.DISCLAIMER
+                "weight" -> MetricCopy(
+                    "Healthy window for your height is about $ideal ±10%.",
+                    "Weight itself is not a diagnosis. The useful part is the trend on the same scale, same time of day.",
+                    "A climb that lasts weeks usually means extra energy in, not one salty dinner.",
+                    "Pick one slot (after the toilet is easiest) and weigh 4 mornings a week. That beats any crash diet.",
+                )
+                "bmi" -> MetricCopy(
+                    "For South Asian adults, 18.5–22.9 is the standard band. 23–24.9 is overweight. 25+ is obese (WHO Asian).",
+                    "BMI ignores muscle. A strong person can sit high and still be fine. Combined with fat % it is more honest.",
+                    "Above 23, type-2 diabetes and heart risk rise earlier in this population than the old 25 line.",
+                    "If BMI is high and fat % is high, shrink portions at the last meal of the day. If fat % is low, you are probably just built dense.",
+                )
+                "fat" -> MetricCopy(
+                    if (man) {
+                        if (older) "Men around $age: about 11–22% is a common healthy BIA band (ACE / Gallagher)."
+                        else "Men around $age: about 8–20% is a common healthy BIA band (ACE / Gallagher)."
+                    } else {
+                        if (older) "Women around $age: about 21–34% is a common healthy BIA band."
+                        else "Women around $age: about 21–33% is a common healthy BIA band."
+                    },
+                    "Fat stores energy and hormones. Too little hurts. Too much, especially around the waist, raises metabolic risk.",
+                    "High fat with a flat weight often means muscle is slipping. Low fat with fatigue or missed periods is also a problem.",
+                    "Walk most days and add two short strength sessions. Fat % moves slower than weight. Give it a month.",
+                )
+                "muscle" -> MetricCopy(
+                    if (man) "Men: roughly ${if (older) "38–52%" else "40–54%"} on this kind of scale."
+                    else "Women: roughly ${if (older) "28–45%" else "30–47%"} on this kind of scale.",
+                    "Muscle is the expensive tissue. It keeps BMR up and makes the next weigh-in easier.",
+                    "Low muscle with high fat is the awkward combo. The scale is guessing, but the direction is useful.",
+                    "Protein at each meal and a few sets of squats or push-ups twice a week. That is enough to start.",
+                )
+                "water" -> MetricCopy(
+                    if (man) "Men around $age usually sit near ${if (older) "48–62%" else "50–65%"}."
+                    else "Women around $age usually sit near ${if (older) "43–58%" else "45–60%"}.",
+                    "Water follows glycogen and salt. A 1% swing overnight is normal. A week of being low is the signal.",
+                    "Low water can just be a salty dinner or a hard session. Persistently low often tracks with higher fat %.",
+                    "Drink with meals. Skip the heroic 4-litre challenge. If the number is high, you are probably fine.",
+                )
+                "bone" -> MetricCopy(
+                    "These pads estimate bone at about 3–5% of body weight. For you that is a small kilogram band, not a T-score.",
+                    "Real bone density needs DXA. Treat this as a rough mass estimate that should stay fairly steady.",
+                    "A sudden drop is more likely a bad foot contact than osteoporosis. A slow drift down with age is expected.",
+                    "Walk, lift something heavy twice a week, and keep vitamin D in the conversation with a doctor if you are older.",
+                )
+                "protein" -> MetricCopy(
+                    "BIA protein usually lands around 14–18%. It is inferred, not a blood test.",
+                    "It moves with muscle and water. Do not chase the decimal.",
+                    "Stuck low with low muscle is the combo to notice.",
+                    "Eggs, dal, yoghurt, or meat at two meals. That does more than any powder.",
+                )
+                "bmr" -> MetricCopy(
+                    "Mifflin–St Jeor for your height and age is near $bmr kcal if you were around ideal weight.",
+                    "BMR is the quiet burn. Muscle pulls it up. Crash diets pull it down.",
+                    "Far below predicted after a cut means you have been under-eating. Far above is often just more mass.",
+                    "Eat enough to train. The number follows the training, not the other way around.",
+                )
+                "visceral" -> MetricCopy(
+                    "On this scale, 1–9 is the usual band. 10–14 is high. 15+ is very high. It is not a CT scan.",
+                    "Visceral fat sits around organs. It is the one that tracks with blood sugar and lipids.",
+                    "A high index with a growing waist is worth taking seriously even if weight looks “fine”.",
+                    "Sleep, walks after meals, and fewer late sugary drinks move this more than sit-ups.",
+                )
+                "subcut" -> MetricCopy(
+                    if (man) "Often around 10–20% for men." else "Often around 10–25% for women.",
+                    "This is the pinchable fat. It is less risky than visceral, but it is what you see.",
+                    "It rises with total fat. A jump after a week off training is mostly water in the tissue.",
+                    "Same play as body fat: daily walking plus two strength days. Patience beats panic.",
+                )
+                "ideal" -> MetricCopy(
+                    "BMI 22 × height². For you that is $ideal.",
+                    "A midpoint, not a moral score. Athletes will sit above it on purpose.",
+                    "Ignore it if fat % and waist are in range.",
+                    "Use it as a compass, then watch the weekly average.",
+                )
+                "control" -> MetricCopy(
+                    "Current minus that $ideal target.",
+                    "Negative means you are under the midpoint. Positive means over.",
+                    "A large positive with high fat % is the one to work on.",
+                    "Aim at 0.25–0.5 kg a week if you choose to close the gap. Faster usually rebounds.",
+                )
+                "fatMass", "lean", "muscleMass", "proteinMass" -> MetricCopy(
+                    "These are weight × the matching percent from the same reading.",
+                    "They help you see kilograms, not just percentages.",
+                    "Fat mass down and lean mass steady is the win. Both down is just a cut.",
+                    "If lean is falling, eat more and lift. If only fat mass is falling, keep going.",
+                )
+                "obese", "index" -> MetricCopy(
+                    "WHO Asian BMI. Index is current ÷ ideal × 100. 90–110% is near the midpoint.",
+                    "The word “obese” here is a category, not an insult. It is also not a body-fat scan.",
+                    "High index plus high fat % is the pair that matters.",
+                    "One change you will still do in three months beats five you will drop next week.",
+                )
+                "type" -> MetricCopy(
+                    "A label from fat % and muscle %. Average, lean, muscular, or overweight.",
+                    "It is a snapshot of the two percents, nothing more.",
+                    "“Hidden obese” means fat is high while muscle looks low. Worth a second look.",
+                    "Train the missing piece. Fat high → walk and food. Muscle low → lift.",
+                )
+                "age" -> MetricCopy(
+                    "Compared with your real age of $age. A few years either way is noise.",
+                    "The scale just nudges age with BMI. It is a gimmick with a grain of truth.",
+                    "Much older than you with a high BMI is the same story as the BMI tile.",
+                    "Ignore the number. Keep the habits that would make a 40-year-old proud at 60.",
+                )
+                "hr" -> MetricCopy(
+                    "Resting adult rates often sit around 60–80 if the scale sent one.",
+                    "A bathroom scale is a poor heart-rate tool. Use a chest strap if you care.",
+                    "Odd spikes are usually a bad contact.",
+                    "If it is consistently high at rest, that is a doctor question, not an app question.",
+                )
+                "adc" -> MetricCopy(
+                    "Typical foot-to-foot impedance is a few hundred ohms. 0 or 65535 means it failed.",
+                    "This is the only extra thing the scale actually measures besides weight.",
+                    "Wild jumps usually mean dry feet, socks, or shifting.",
+                    "Stand still, barefoot, same spot. That is the whole trick.",
+                )
+                else -> MetricCopy(
+                    "See the bar above for the usual band.",
+                    ReadingReport.DISCLAIMER,
+                    "One odd reading is not a story.",
+                    "Save the next one the same way and compare the week, not the day.",
+                )
             }
+        }
+
+        fun explain(id: String, sex: Sex, heightCm: Int, age: Int): String {
+            val c = copy(id, sex, heightCm, age)
+            return "${c.range} ${c.meaning} ${c.ifOff} ${c.tryThis}"
         }
     }
 }
