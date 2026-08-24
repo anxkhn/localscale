@@ -1,8 +1,10 @@
 package dev.anxkhn.localscale
 
+import dev.anxkhn.localscale.domain.MetricMath
 import dev.anxkhn.localscale.domain.MetricTone
 import dev.anxkhn.localscale.domain.ReferenceRanges
 import dev.anxkhn.localscale.domain.Sex
+import dev.anxkhn.localscale.domain.WeightUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,5 +28,12 @@ class ReferenceRangesTest {
     fun aceMaleFat25IsHigh() {
         assertEquals("High", ReferenceRanges.bodyFat(27.2, Sex.Male).label)
         assertEquals(MetricTone.Bad, ReferenceRanges.bodyFat(27.2, Sex.Male).tone)
+    }
+
+    @Test
+    fun lbManualEntryConvertsToKg() {
+        val kg = MetricMath.displayToKg(180.0, WeightUnit.Lb)
+        assertTrue(abs(kg - 81.6466) < 0.01)
+        assertTrue(abs(MetricMath.kgToDisplay(kg, WeightUnit.Lb) - 180.0) < 0.01)
     }
 }

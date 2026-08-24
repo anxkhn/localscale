@@ -50,6 +50,7 @@ private val tabs = listOf(
 @Composable
 fun AppRoot(app: LocalScaleApp, vm: AppViewModel = viewModel()) {
     val state by vm.home.collectAsStateWithLifecycle()
+    if (!state.ready) return
     if (state.needsOnboarding && state.profiles.isEmpty()) {
         OnboardingScreen(onCreate = vm::saveProfile)
         return

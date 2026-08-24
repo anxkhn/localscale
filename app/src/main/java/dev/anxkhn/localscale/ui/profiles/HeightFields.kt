@@ -25,17 +25,40 @@ fun HeightFields(
     heightCm: Int,
     onHeightCm: (Int) -> Unit,
     colors: TextFieldColors = OutlinedTextFieldDefaults.colors(),
+    initialUnit: HeightUnit = HeightUnit.Cm,
 ) {
-    var unit by remember { mutableStateOf(HeightUnit.Cm) }
+    var unit by remember { mutableStateOf(initialUnit) }
     val (feet, inches) = MetricMath.cmToFeetInches(heightCm)
+    var cmText by remember { mutableStateOf(if (heightCm == 0) "" else heightCm.toString()) }
+    var ftText by remember { mutableStateOf(feet.toString()) }
+    var inText by remember { mutableStateOf(inches.toString()) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(selected = unit == HeightUnit.Cm, onClick = { unit = HeightUnit.Cm }, label = { Text("cm") })
-        FilterChip(selected = unit == HeightUnit.FtIn, onClick = { unit = HeightUnit.FtIn }, label = { Text("ft / in") })
+        FilterChip(
+            selected = unit == HeightUnit.Cm,
+            onClick = {
+                unit = HeightUnit.Cm
+                cmText = heightCm.toString()
+            },
+            label = { Text("cm") },
+        )
+        FilterChip(
+            selected = unit == HeightUnit.FtIn,
+            onClick = {
+                unit = HeightUnit.FtIn
+                val (f, i) = MetricMath.cmToFeetInches(heightCm)
+                ftText = f.toString()
+                inText = i.toString()
+            },
+            label = { Text("ft / in") },
+        )
     }
     if (unit == HeightUnit.Cm) {
         OutlinedTextField(
-            value = if (heightCm == 0) "" else heightCm.toString(),
-            onValueChange = { onHeightCm(it.filter(Char::isDigit).take(3).toIntOrNull()?.coerceIn(80, 250) ?: heightCm) },
+            value = cmText,
+            onValueChange = { raw ->
+                cmText = raw.filter(Char::isDigit).take(3)
+                cmText.toIntOrNull()?.takeIf { it in 80..250 }?.let(onHeightCm)
+            },
             label = { Text("Height") },
             suffix = { Text("cm") },
             singleLine = true,
@@ -46,10 +69,12 @@ fun HeightFields(
     } else {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             OutlinedTextField(
-                value = feet.toString(),
-                onValueChange = {
-                    val ft = it.filter(Char::isDigit).take(1).toIntOrNull() ?: feet
-                    onHeightCm(MetricMath.feetInchesToCm(ft.coerceIn(3, 8), inches))
+                value = ftText,
+                onValueChange = { raw ->
+                    ftText = raw.filter(Char::isDigit).take(1)
+                    val ft = ftText.toIntOrNull() ?: return@OutlinedTextField
+                    val inch = inText.toIntOrNull() ?: inches
+                    if (ft in 3..8) onHeightCm(MetricMath.feetInchesToCm(ft, inch.coerceIn(0, 11)))
                 },
                 label = { Text("Feet") },
                 suffix = { Text("ft") },
@@ -59,10 +84,12 @@ fun HeightFields(
                 modifier = Modifier.weight(1f),
             )
             OutlinedTextField(
-                value = inches.toString(),
-                onValueChange = {
-                    val inch = it.filter(Char::isDigit).take(2).toIntOrNull() ?: inches
-                    onHeightCm(MetricMath.feetInchesToCm(feet, inch.coerceIn(0, 11)))
+                value = inText,
+                onValueChange = { raw ->
+                    inText = raw.filter(Char::isDigit).take(2)
+                    val inch = inText.toIntOrNull() ?: return@OutlinedTextField
+                    val ft = ftText.toIntOrNull() ?: feet
+                    if (inch in 0..11) onHeightCm(MetricMath.feetInchesToCm(ft.coerceIn(3, 8), inch))
                 },
                 label = { Text("Inches") },
                 suffix = { Text("in") },

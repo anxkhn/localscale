@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anxkhn.localscale.ble.FoundScale
 import dev.anxkhn.localscale.ble.LinkPhase
-import dev.anxkhn.localscale.domain.JinghuaweiAlgorithm
 import dev.anxkhn.localscale.domain.MetricMath
 import dev.anxkhn.localscale.domain.WeighContext
 import dev.anxkhn.localscale.ui.AppViewModel
@@ -57,15 +55,20 @@ fun WeighScreen(
         if (Build.VERSION.SDK_INT >= 31) {
             add(Manifest.permission.BLUETOOTH_SCAN)
             add(Manifest.permission.BLUETOOTH_CONNECT)
+        } else {
+            add(Manifest.permission.ACCESS_FINE_LOCATION)
         }
-        add(Manifest.permission.ACCESS_FINE_LOCATION)
     }.toTypedArray()
     val enableBt = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         vm.startScan()
     }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
-        val ok = granted[Manifest.permission.BLUETOOTH_SCAN] != false &&
-            granted[Manifest.permission.BLUETOOTH_CONNECT] != false
+        val ok = if (Build.VERSION.SDK_INT >= 31) {
+            granted[Manifest.permission.BLUETOOTH_SCAN] == true &&
+                granted[Manifest.permission.BLUETOOTH_CONNECT] == true
+        } else {
+            granted[Manifest.permission.ACCESS_FINE_LOCATION] == true
+        }
         if (ok) {
             if (vm.bluetoothOn()) vm.startScan()
             else enableBt.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))

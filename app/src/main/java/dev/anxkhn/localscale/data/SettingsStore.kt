@@ -68,6 +68,7 @@ class SettingsStore(private val context: Context) {
         context.dataStore.edit {
             it.remove(address)
             it.remove(name)
+            it.remove(cid)
         }
     }
 

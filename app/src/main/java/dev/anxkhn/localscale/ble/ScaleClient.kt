@@ -265,14 +265,15 @@ class ScaleClient(private val context: Context) {
         if (cmd == 0x24 || (frame.size >= 3 && (frame[2].toInt() and 0xFF) == 0x24)) {
             val key = handshakeKey
             val ok = key != null && AilinkFrames.handshakeOk(key, frame)
-            handshakeDone.complete(ok)
-            if (ok) {
-                update { copy(phase = LinkPhase.Ready, status = "Connected. Step on the scale.") }
-                scope.launch { onReady() }
-                emit(ScaleEvent.HandshakeOk)
-            } else {
-                update { copy(phase = LinkPhase.Failed, status = "Handshake failed", error = "Scale rejected the session") }
-                emit(ScaleEvent.HandshakeFailed)
+            if (handshakeDone.complete(ok)) {
+                if (ok) {
+                    update { copy(phase = LinkPhase.Ready, status = "Connected. Step on the scale.") }
+                    scope.launch { onReady() }
+                    emit(ScaleEvent.HandshakeOk)
+                } else {
+                    update { copy(phase = LinkPhase.Failed, status = "Handshake failed", error = "Scale rejected the session") }
+                    emit(ScaleEvent.HandshakeFailed)
+                }
             }
             return
         }
@@ -352,8 +353,7 @@ class ScaleClient(private val context: Context) {
         finishGattOp()
         scope.launch {
             delay(8000)
-            if (!handshakeDone.isCompleted) {
-                handshakeDone.complete(false)
+            if (handshakeDone.complete(false)) {
                 update { copy(phase = LinkPhase.Failed, status = "Handshake timed out", error = "No reply from scale") }
             }
         }

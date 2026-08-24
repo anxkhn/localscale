@@ -67,7 +67,6 @@ fun IdealScale(
     val ok = Color(0xFF1B7A4A)
     val high = Color(0xFFB3261E)
     val mark = tone?.let { statusColor(it) } ?: ok
-    val ink = MaterialTheme.colorScheme.onSurface
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Usual band for this age  ${band.idealLabel}", style = MaterialTheme.typography.titleMedium)
         Canvas(Modifier.fillMaxWidth().height(32.dp)) {

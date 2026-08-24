@@ -47,33 +47,49 @@ fun ReadingScreen(
     onMetric: (String) -> Unit,
 ) {
     var item by remember { mutableStateOf<MeasurementEntity?>(null) }
-    LaunchedEffect(measurementId) { item = vm.measurement(measurementId) }
+    var loaded by remember { mutableStateOf(false) }
+    LaunchedEffect(measurementId) {
+        item = vm.measurement(measurementId)
+        loaded = true
+    }
     val reading = item ?: state.history.firstOrNull { it.id == measurementId }
     val profile = state.active
+    if (reading == null || profile == null) {
+        Column(Modifier.fillMaxSize()) {
+            TopAppBar(
+                title = { Text(profile?.name ?: "Reading") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
+                    }
+                },
+            )
+            if (loaded || profile == null) {
+                Text("That reading is gone.", modifier = Modifier.padding(20.dp))
+            }
+        }
+        return
+    }
+    val report = ReadingReport.build(
+        weightKg = reading.weightKg,
+        sex = profile.sex,
+        age = MetricMath.ageFromBirthday(profile.birthdayEpochDay, reading.takenAt),
+        heightCm = profile.heightCm,
+        composition = reading.composition,
+        heartRate = reading.heartRate,
+        impedance = reading.impedance,
+        unit = state.settings.weightUnit,
+    )
+    val whenFmt = remember { SimpleDateFormat("EEE d MMM yyyy · HH:mm", Locale.getDefault()) }
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text(profile?.name ?: "Reading") },
+            title = { Text(profile.name) },
             navigationIcon = {
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
                 }
             },
         )
-        if (reading == null || profile == null) {
-            Text("That reading is gone.", modifier = Modifier.padding(20.dp))
-            return
-        }
-        val report = ReadingReport.build(
-            weightKg = reading.weightKg,
-            sex = profile.sex,
-            age = MetricMath.ageFromBirthday(profile.birthdayEpochDay, reading.takenAt),
-            heightCm = profile.heightCm,
-            composition = reading.composition,
-            heartRate = reading.heartRate,
-            impedance = reading.impedance,
-            unit = state.settings.weightUnit,
-        )
-        val whenFmt = remember { SimpleDateFormat("EEE d MMM yyyy · HH:mm", Locale.getDefault()) }
         Column(
             Modifier
                 .fillMaxSize()
@@ -102,9 +118,29 @@ fun MetricScreen(
     onBack: () -> Unit,
 ) {
     var item by remember { mutableStateOf<MeasurementEntity?>(null) }
-    LaunchedEffect(measurementId) { item = vm.measurement(measurementId) }
+    var loaded by remember { mutableStateOf(false) }
+    LaunchedEffect(measurementId) {
+        item = vm.measurement(measurementId)
+        loaded = true
+    }
     val reading = item ?: state.history.firstOrNull { it.id == measurementId }
     val profile = state.active
+    if (reading == null || profile == null) {
+        Column(Modifier.fillMaxSize()) {
+            TopAppBar(
+                title = { Text("Detail") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
+                    }
+                },
+            )
+            if (loaded || profile == null) {
+                Text("Missing reading.", modifier = Modifier.padding(20.dp))
+            }
+        }
+        return
+    }
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text("Detail") },
@@ -114,10 +150,6 @@ fun MetricScreen(
                 }
             },
         )
-        if (reading == null || profile == null) {
-            Text("Missing reading.", modifier = Modifier.padding(20.dp))
-            return
-        }
         val report = ReadingReport.build(
             weightKg = reading.weightKg,
             sex = profile.sex,

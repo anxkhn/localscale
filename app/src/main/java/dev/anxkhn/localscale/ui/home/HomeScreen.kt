@@ -100,6 +100,7 @@ fun HomeScreen(state: HomeState, vm: AppViewModel, onWeigh: () -> Unit, onOpenRe
                     vm.saveProfile(null, n, s, b, h, m, g, c)
                     adding = false
                 },
+                heightUnit = state.settings.heightUnit,
             )
         }
         Spacer(Modifier.height(32.dp))

@@ -6,10 +6,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -33,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.anxkhn.localscale.domain.HeightUnit
+import dev.anxkhn.localscale.domain.MetricMath
 import dev.anxkhn.localscale.domain.WeightUnit
 import dev.anxkhn.localscale.ui.AppViewModel
 import dev.anxkhn.localscale.ui.HomeState
@@ -45,10 +44,11 @@ fun SettingsScreen(state: HomeState, vm: AppViewModel) {
     val scope = rememberCoroutineScope()
     var manual by remember { mutableStateOf(false) }
     var weightText by remember { mutableStateOf("") }
+    var exportCsv by remember { mutableStateOf(false) }
     val createDoc = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val body = if (uri.toString().endsWith(".csv")) vm.exportCsv() else vm.exportJson()
+            val body = if (exportCsv) vm.exportCsv() else vm.exportJson()
             context.contentResolver.openOutputStream(uri)?.use { it.write(body.toByteArray(Charset.forName("UTF-8"))) }
         }
     }
@@ -89,10 +89,10 @@ fun SettingsScreen(state: HomeState, vm: AppViewModel) {
         }
         Text("Data", style = MaterialTheme.typography.titleMedium)
         Text("Everything lives in a local Room database. Export writes a file you pick. No account, no network permission.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Button(onClick = { createDoc.launch("localscale-backup.json") }, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = { exportCsv = false; createDoc.launch("localscale-backup.json") }, modifier = Modifier.fillMaxWidth()) {
             Text("Export backup JSON")
         }
-        OutlinedButton(onClick = { createDoc.launch("localscale-history.csv") }, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { exportCsv = true; createDoc.launch("localscale-history.csv") }, modifier = Modifier.fillMaxWidth()) {
             Text("Export CSV")
         }
         OutlinedButton(onClick = { manual = true }, modifier = Modifier.fillMaxWidth()) {
@@ -113,6 +113,8 @@ fun SettingsScreen(state: HomeState, vm: AppViewModel) {
     }
 
     if (manual) {
+        val unit = state.settings.weightUnit
+        val entryUnit = if (unit == WeightUnit.StLb) WeightUnit.Lb else unit
         AlertDialog(
             onDismissRequest = { manual = false },
             title = { Text("Manual weigh-in") },
@@ -120,13 +122,16 @@ fun SettingsScreen(state: HomeState, vm: AppViewModel) {
                 OutlinedTextField(
                     value = weightText,
                     onValueChange = { weightText = it },
-                    label = { Text("Weight (kg)") },
+                    label = { Text("Weight (${entryUnit.label})") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
-                    weightText.toDoubleOrNull()?.let { vm.addManual(it, null) }
+                    weightText.toDoubleOrNull()?.let { raw ->
+                        val kg = MetricMath.displayToKg(raw, entryUnit)
+                        if (kg in 5.0..250.0) vm.addManual(kg, null)
+                    }
                     manual = false
                     weightText = ""
                 }) { Text("Save") }

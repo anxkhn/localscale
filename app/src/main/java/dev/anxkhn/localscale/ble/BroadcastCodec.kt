@@ -121,7 +121,7 @@ object BroadcastCodec {
     }
 
     private fun bits(b: Byte, start: Int, length: Int): Int {
-        return (b.toInt() shr start) and ((1 shl length) - 1)
+        return ((b.toInt() and 0xFF) shr start) and ((1 shl length) - 1)
     }
 
     private fun ffPayload(raw: ByteArray?): ByteArray? {

@@ -43,6 +43,7 @@ data class HomeState(
     val found: List<FoundScale> = emptyList(),
     val scanning: Boolean = false,
     val needsOnboarding: Boolean = true,
+    val ready: Boolean = false,
 )
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
@@ -74,6 +75,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     found = f,
                     scanning = sc,
                     needsOnboarding = true,
+                    ready = true,
                 ),
             )
         } else {
@@ -91,6 +93,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     found = f,
                     scanning = sc,
                     needsOnboarding = false,
+                    ready = true,
                 )
             }
         }
@@ -188,6 +191,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             PendingWeigh(kg, session.value.adc, session.value.algorithmId)
         }
         val profile = home.value.active ?: return
+        pendingWeigh.value = null
         viewModelScope.launch {
             val id = db.measurements().insert(
                 MeasurementEntity.fromReading(
@@ -203,7 +207,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 ),
             )
             db.profiles().update(profile.copy(lastWeightKg = pending.weightKg, lastAdc = pending.adc ?: profile.lastAdc))
-            pendingWeigh.value = null
+            app.scale.resetIdle()
             lastSaveMessage.value = "Saved ${"%.1f".format(pending.weightKg)} kg for ${profile.name}"
             onSaved(id)
         }

@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.anxkhn.localscale.data.model.ProfileEntity
+import dev.anxkhn.localscale.domain.HeightUnit
 import dev.anxkhn.localscale.domain.Sex
 import dev.anxkhn.localscale.domain.UserMode
 import java.time.Instant
@@ -42,6 +43,7 @@ fun ProfileEditor(
     existing: ProfileEntity?,
     onDismiss: () -> Unit,
     onSave: (String, Sex, Long, Int, UserMode, Double?, Int) -> Unit,
+    heightUnit: HeightUnit = HeightUnit.Cm,
 ) {
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var sex by remember { mutableStateOf(existing?.sex ?: Sex.Male) }
@@ -88,7 +90,7 @@ fun ProfileEditor(
                     FilterChip(selected = sex == Sex.Male, onClick = { sex = Sex.Male }, label = { Text("Man") })
                     FilterChip(selected = sex == Sex.Female, onClick = { sex = Sex.Female }, label = { Text("Woman") })
                 }
-                HeightFields(heightCm = heightCm, onHeightCm = { heightCm = it }, colors = fieldColors)
+                HeightFields(heightCm = heightCm, onHeightCm = { heightCm = it }, colors = fieldColors, initialUnit = heightUnit)
                 Text("Birthday", style = MaterialTheme.typography.titleMedium)
                 TextButton(onClick = { showDate = true }) { Text(birthday.format(dateFmt)) }
                 Text("Mode", style = MaterialTheme.typography.titleMedium)

@@ -2,7 +2,8 @@ package dev.anxkhn.localscale.ui.history
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +34,7 @@ private enum class Metric(val label: String) {
     Weight("Weight"), Fat("Fat"), Muscle("Muscle"), Water("Water"), Bmi("BMI"),
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HistoryScreen(state: HomeState, vm: AppViewModel, onOpen: (Long) -> Unit = {}) {
     var range by remember { mutableStateOf(Range.M) }
@@ -51,13 +53,13 @@ fun HistoryScreen(state: HomeState, vm: AppViewModel, onOpen: (Long) -> Unit = {
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
         Text("History", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Range.entries.forEach {
                 FilterChip(selected = range == it, onClick = { range = it }, label = { Text(it.label) })
             }
         }
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Metric.entries.forEach {
                 FilterChip(selected = metric == it, onClick = { metric = it }, label = { Text(it.label) })
             }
