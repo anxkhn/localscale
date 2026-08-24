@@ -27,8 +27,10 @@ import androidx.compose.ui.unit.dp
 import dev.anxkhn.localscale.data.model.MeasurementEntity
 import dev.anxkhn.localscale.domain.MetricMath
 import dev.anxkhn.localscale.domain.ReadingReport
+import dev.anxkhn.localscale.domain.ReferenceRanges
 import dev.anxkhn.localscale.ui.AppViewModel
 import dev.anxkhn.localscale.ui.HomeState
+import dev.anxkhn.localscale.ui.components.IdealScale
 import dev.anxkhn.localscale.ui.components.MetricGrid
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -137,6 +139,29 @@ fun MetricScreen(
             Text(tile?.value ?: "—", style = MaterialTheme.typography.displayLarge)
             tile?.status?.label?.let {
                 Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
+            }
+            val age = MetricMath.ageFromBirthday(profile.birthdayEpochDay, reading.takenAt)
+            val current = when (metricId) {
+                "weight" -> reading.weightKg
+                "bmi" -> reading.bmi
+                "fat" -> reading.bodyFatPercent
+                "muscle" -> reading.musclePercent
+                "water" -> reading.waterPercent
+                "bone" -> reading.boneMassKg
+                "protein" -> reading.proteinPercent
+                "visceral" -> reading.visceralFat?.toDouble()
+                "subcut" -> reading.subcutaneousFatPercent
+                "bmr" -> reading.bmrKcal?.toDouble()
+                "index" -> {
+                    val ideal = ReferenceRanges.idealWeightKg(profile.heightCm)
+                    if (ideal > 0) reading.weightKg / ideal * 100 else null
+                }
+                else -> null
+            }
+            current?.let { value ->
+                ReadingReport.band(metricId, value, profile.sex, age, profile.heightCm, reading.weightKg)?.let { band ->
+                    IdealScale(band)
+                }
             }
             Text(
                 ReadingReport.explain(

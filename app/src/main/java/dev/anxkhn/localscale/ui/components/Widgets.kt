@@ -58,6 +58,34 @@ fun ProfileDot(profile: ProfileEntity, size: Int = 36, modifier: Modifier = Modi
 }
 
 @Composable
+fun IdealScale(band: dev.anxkhn.localscale.domain.IdealBand, modifier: Modifier = Modifier) {
+    val accent = MaterialTheme.colorScheme.primary
+    val track = MaterialTheme.colorScheme.surfaceVariant
+    val ink = MaterialTheme.colorScheme.onSurface
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Ideal for this age  ${band.idealLabel}", style = MaterialTheme.typography.titleMedium)
+        Canvas(Modifier.fillMaxWidth().height(28.dp)) {
+            val w = size.width
+            val h = size.height
+            val span = (band.max - band.min).takeIf { it > 0 } ?: 1.0
+            fun x(v: Double) = (((v - band.min) / span).toFloat().coerceIn(0f, 1f)) * w
+            drawRoundRect(track, Offset(0f, h / 2 - 6), androidx.compose.ui.geometry.Size(w, 12f), androidx.compose.ui.geometry.CornerRadius(6f, 6f))
+            val left = x(band.idealLow)
+            val right = x(band.idealHigh)
+            drawRoundRect(accent.copy(alpha = 0.35f), Offset(left, h / 2 - 6), androidx.compose.ui.geometry.Size((right - left).coerceAtLeast(8f), 12f), androidx.compose.ui.geometry.CornerRadius(6f, 6f))
+            val cx = x(band.current)
+            drawCircle(accent, 10f, Offset(cx, h / 2))
+            drawCircle(androidx.compose.ui.graphics.Color.White, 4f, Offset(cx, h / 2))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("%.0f%s".format(band.min, band.unit), style = MaterialTheme.typography.labelLarge, color = ink)
+            Text("you  %.1f%s".format(band.current, band.unit), style = MaterialTheme.typography.labelLarge, color = accent)
+            Text("%.0f%s".format(band.max, band.unit), style = MaterialTheme.typography.labelLarge, color = ink)
+        }
+    }
+}
+
+@Composable
 fun ScreenTitle(text: String, modifier: Modifier = Modifier) {
     Text(text, style = MaterialTheme.typography.headlineMedium, modifier = modifier.padding(bottom = 8.dp))
 }

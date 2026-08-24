@@ -43,6 +43,16 @@ enum class MetricSource { Scale, Profile, Derived }
  * Muscle %, bone kg, protein %, body age: scale estimates. Bands are
  * typical BIA ranges, not DXA diagnosis.
  */
+data class IdealBand(
+    val min: Double,
+    val idealLow: Double,
+    val idealHigh: Double,
+    val max: Double,
+    val unit: String,
+    val current: Double,
+    val idealLabel: String,
+)
+
 object ReferenceRanges {
 
     fun idealWeightKg(heightCm: Int): Double {
@@ -269,6 +279,56 @@ data class ReadingReport(
                 obesityIndex = obIdx,
                 predictedBmr = predicted,
             )
+        }
+
+        fun band(
+            id: String,
+            current: Double,
+            sex: Sex,
+            age: Int,
+            heightCm: Int,
+            weightKg: Double,
+        ): IdealBand? {
+            val older = age >= 50
+            return when (id) {
+                "weight" -> {
+                    val ideal = ReferenceRanges.idealWeightKg(heightCm)
+                    IdealBand(ideal * 0.7, ideal * 0.9, ideal * 1.1, ideal * 1.5, "kg", current, "${"%.1f".format(ideal * 0.9)}–${"%.1f".format(ideal * 1.1)} kg")
+                }
+                "bmi" -> IdealBand(15.0, 18.5, 22.9, 40.0, "", current, "18.5–22.9")
+                "fat" -> if (sex == Sex.Male) {
+                    if (older) IdealBand(5.0, 11.0, 22.0, 45.0, "%", current, "11–22%")
+                    else IdealBand(5.0, 8.0, 20.0, 45.0, "%", current, "8–20%")
+                } else {
+                    if (older) IdealBand(10.0, 21.0, 34.0, 50.0, "%", current, "21–34%")
+                    else IdealBand(10.0, 21.0, 33.0, 50.0, "%", current, "21–33%")
+                }
+                "muscle" -> if (sex == Sex.Male) {
+                    IdealBand(20.0, if (older) 38.0 else 40.0, if (older) 52.0 else 54.0, 75.0, "%", current, if (older) "38–52%" else "40–54%")
+                } else {
+                    IdealBand(15.0, if (older) 28.0 else 30.0, if (older) 45.0 else 47.0, 70.0, "%", current, if (older) "28–45%" else "30–47%")
+                }
+                "water" -> if (sex == Sex.Male) {
+                    IdealBand(30.0, if (older) 48.0 else 50.0, if (older) 62.0 else 65.0, 80.0, "%", current, if (older) "48–62%" else "50–65%")
+                } else {
+                    IdealBand(25.0, if (older) 43.0 else 45.0, if (older) 58.0 else 60.0, 75.0, "%", current, if (older) "43–58%" else "45–60%")
+                }
+                "bone" -> {
+                    val low = weightKg * 0.03
+                    val high = weightKg * 0.05
+                    IdealBand(1.0, low, high, weightKg * 0.12, "kg", current, "${"%.1f".format(low)}–${"%.1f".format(high)} kg")
+                }
+                "protein" -> IdealBand(8.0, 14.0, 18.0, 30.0, "%", current, "14–18%")
+                "visceral" -> IdealBand(1.0, 1.0, 9.0, 20.0, "", current, "1–9")
+                "subcut" -> if (sex == Sex.Male) IdealBand(5.0, 10.0, 20.0, 40.0, "%", current, "10–20%")
+                else IdealBand(5.0, 10.0, 25.0, 45.0, "%", current, "10–25%")
+                "bmr" -> {
+                    val pred = ReferenceRanges.mifflinStJeor(weightKg, heightCm, age, sex).toDouble()
+                    IdealBand(pred * 0.6, pred * 0.9, pred * 1.1, pred * 1.5, "kcal", current, "${(pred * 0.9).toInt()}–${(pred * 1.1).toInt()} kcal")
+                }
+                "index" -> IdealBand(70.0, 90.0, 110.0, 180.0, "%", current, "90–110%")
+                else -> null
+            }
         }
 
         fun explain(id: String, sex: Sex, heightCm: Int, age: Int): String {

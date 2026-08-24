@@ -1,5 +1,10 @@
 package dev.anxkhn.localscale.ui.nav
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
@@ -74,7 +79,23 @@ fun AppRoot(app: LocalScaleApp, vm: AppViewModel = viewModel()) {
             }
         },
     ) { padding ->
-        NavHost(navController = nav, startDestination = "home", modifier = Modifier.padding(padding)) {
+        NavHost(
+            navController = nav,
+            startDestination = "home",
+            modifier = Modifier.padding(padding),
+            enterTransition = {
+                slideInHorizontally(tween(160)) { it / 5 } + fadeIn(tween(90))
+            },
+            exitTransition = {
+                slideOutHorizontally(tween(140)) { -it / 8 } + fadeOut(tween(80))
+            },
+            popEnterTransition = {
+                slideInHorizontally(tween(160)) { -it / 5 } + fadeIn(tween(90))
+            },
+            popExitTransition = {
+                slideOutHorizontally(tween(140)) { it / 5 } + fadeOut(tween(80))
+            },
+        ) {
             composable("home") {
                 HomeScreen(
                     state = state,
