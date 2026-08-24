@@ -35,6 +35,13 @@ enum class WeightUnit(val protocol: Int, val label: String) {
 
 enum class HeightUnit { Cm, FtIn }
 
+enum class WeighContext(val label: String) {
+    AfterToilet("After toilet"),
+    AfterLunch("After lunch"),
+    AfterDinner("After dinner"),
+    BeforeBed("Before bed"),
+}
+
 enum class ObesityLevel(val label: String) {
     Underweight("Underweight"),
     Thin("Lean"),

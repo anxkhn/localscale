@@ -12,21 +12,21 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Typography
 
-val Pine = Color(0xFF12352A)
-val Moss = Color(0xFF1F5A45)
-val Leaf = Color(0xFF2F9E6C)
-val Mint = Color(0xFF7CD9A5)
-val Ink = Color(0xFF10211A)
-val Fog = Color(0xFFF2F3F5)
+val Pine = Color(0xFF1A1714)
+val Moss = Color(0xFFD35400)
+val Leaf = Color(0xFFE07A3D)
+val Mint = Color(0xFFFFB68A)
+val Ink = Color(0xFF1A1714)
+val Fog = Color(0xFFFAF6F2)
 val Paper = Color(0xFFFFFFFF)
-val Stone = Color(0xFF2F3D36)
-val Clay = Color(0xFFC45C26)
+val Stone = Color(0xFF3D342E)
+val Clay = Color(0xFFD35400)
 val Alert = Color(0xFFB3261E)
 
 private val LightColors = lightColorScheme(
     primary = Moss,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFD4F0E1),
+    primaryContainer = Color(0xFFFFE4D1),
     onPrimaryContainer = Pine,
     secondary = Leaf,
     onSecondary = Color.White,
@@ -65,14 +65,14 @@ private val DarkColors = darkColorScheme(
 
 val ScaleType = Typography(
     displayLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = FontFamily.Serif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 56.sp,
-        lineHeight = 60.sp,
-        letterSpacing = (-0.8).sp,
+        fontSize = 52.sp,
+        lineHeight = 58.sp,
+        letterSpacing = (-0.5).sp,
     ),
     headlineMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = FontFamily.Serif,
         fontWeight = FontWeight.SemiBold,
         fontSize = 28.sp,
         lineHeight = 34.sp,

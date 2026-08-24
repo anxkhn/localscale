@@ -17,13 +17,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import dev.anxkhn.localscale.LocalScaleApp
 import dev.anxkhn.localscale.ui.AppViewModel
 import dev.anxkhn.localscale.ui.history.HistoryScreen
+import dev.anxkhn.localscale.ui.history.MetricScreen
+import dev.anxkhn.localscale.ui.history.ReadingScreen
 import dev.anxkhn.localscale.ui.home.HomeScreen
 import dev.anxkhn.localscale.ui.profiles.OnboardingScreen
 import dev.anxkhn.localscale.ui.settings.SettingsScreen
@@ -48,30 +52,79 @@ fun AppRoot(app: LocalScaleApp, vm: AppViewModel = viewModel()) {
     val nav = rememberNavController()
     val back by nav.currentBackStackEntryAsState()
     val current = back?.destination?.route
+    val hideBar = current?.startsWith("reading") == true
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                tabs.forEach { tab ->
-                    NavigationBarItem(
-                        selected = current == tab.route,
-                        onClick = {
-                            nav.navigate(tab.route) {
-                                popUpTo("home") { inclusive = tab.route == "home" }
-                                launchSingleTop = true
-                            }
-                        },
-                        icon = { Icon(tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label) },
-                    )
+            if (!hideBar) {
+                NavigationBar {
+                    tabs.forEach { tab ->
+                        NavigationBarItem(
+                            selected = current == tab.route,
+                            onClick = {
+                                nav.navigate(tab.route) {
+                                    popUpTo("home") { inclusive = tab.route == "home" }
+                                    launchSingleTop = true
+                                }
+                            },
+                            icon = { Icon(tab.icon, contentDescription = tab.label) },
+                            label = { Text(tab.label) },
+                        )
+                    }
                 }
             }
         },
     ) { padding ->
         NavHost(navController = nav, startDestination = "home", modifier = Modifier.padding(padding)) {
-            composable("home") { HomeScreen(state, vm) { nav.navigate("weigh") { launchSingleTop = true } } }
-            composable("weigh") { WeighScreen(state, vm) { nav.navigate("home") { popUpTo("home") { inclusive = true }; launchSingleTop = true } } }
-            composable("history") { HistoryScreen(state, vm) }
+            composable("home") {
+                HomeScreen(
+                    state = state,
+                    vm = vm,
+                    onWeigh = { nav.navigate("weigh") { launchSingleTop = true } },
+                    onOpenReading = { id -> nav.navigate("reading/$id") },
+                )
+            }
+            composable("weigh") {
+                WeighScreen(
+                    state = state,
+                    vm = vm,
+                    onDone = { nav.navigate("home") { popUpTo("home") { inclusive = true }; launchSingleTop = true } },
+                    onSaved = { id -> nav.navigate("reading/$id") },
+                )
+            }
+            composable("history") {
+                HistoryScreen(state, vm) { id -> nav.navigate("reading/$id") }
+            }
             composable("settings") { SettingsScreen(state, vm) }
+            composable(
+                "reading/{id}",
+                arguments = listOf(navArgument("id") { type = NavType.LongType }),
+            ) { entry ->
+                val id = entry.arguments?.getLong("id") ?: return@composable
+                ReadingScreen(
+                    measurementId = id,
+                    state = state,
+                    vm = vm,
+                    onBack = { nav.popBackStack() },
+                    onMetric = { metric -> nav.navigate("reading/$id/metric/$metric") },
+                )
+            }
+            composable(
+                "reading/{id}/metric/{metricId}",
+                arguments = listOf(
+                    navArgument("id") { type = NavType.LongType },
+                    navArgument("metricId") { type = NavType.StringType },
+                ),
+            ) { entry ->
+                val id = entry.arguments?.getLong("id") ?: return@composable
+                val metric = entry.arguments?.getString("metricId") ?: return@composable
+                MetricScreen(
+                    measurementId = id,
+                    metricId = metric,
+                    state = state,
+                    vm = vm,
+                    onBack = { nav.popBackStack() },
+                )
+            }
         }
     }
 }

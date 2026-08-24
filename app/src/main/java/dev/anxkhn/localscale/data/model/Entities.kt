@@ -87,6 +87,7 @@ data class MeasurementEntity(
             heartRate: Int?,
             temperatureC: Double?,
             scaleComposition: BodyComposition?,
+            note: String? = null,
         ): MeasurementEntity {
             val age = MetricMath.ageFromBirthday(profile.birthdayEpochDay, takenAt)
             val computed = scaleComposition ?: adc?.let {
@@ -111,6 +112,7 @@ data class MeasurementEntity(
                 waterPercent = computed?.waterPercent,
                 bodyAge = computed?.bodyAge,
                 proteinPercent = computed?.proteinPercent,
+                note = note,
             )
         }
     }

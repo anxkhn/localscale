@@ -114,7 +114,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         scanJob?.cancel()
         found.value = emptyList()
         scanError.value = null
-        app.scale.resetIdle()
         if (!app.scanner.isBluetoothOn()) {
             scanning.value = false
             scanError.value = "Bluetooth is off. Turn it on, step on the scale, then scan."
@@ -168,40 +167,49 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (pinnedBroadcast != null && pinnedBroadcast != reading.address) return
         pinnedBroadcast = reading.address
         app.scale.applyBroadcast(reading)
-        if (reading.stable && reading.weightKg in 5.0..250.0) {
-            persistBroadcast(reading)
+        if (reading.weightKg in 5.0..250.0) {
+            pendingWeigh.value = PendingWeigh(
+                weightKg = reading.weightKg,
+                adc = reading.adc.takeIf { it in 1..1000 },
+                algorithmId = reading.algorithmId,
+            )
         }
     }
 
-    private var lastBroadcastSave = 0L
-    private var lastSavedWeight = 0.0
-    private var lastSavedProfile = 0L
-    private fun persistBroadcast(reading: BroadcastReading) {
-        val now = System.currentTimeMillis()
+    data class PendingWeigh(val weightKg: Double, val adc: Int?, val algorithmId: Int?)
+
+    val pendingWeigh = MutableStateFlow<PendingWeigh?>(null)
+    val lastSaveMessage = MutableStateFlow<String?>(null)
+
+    fun savePending(contextLabel: String?, onSaved: (Long) -> Unit = {}) {
+        val pending = pendingWeigh.value ?: run {
+            val kg = session.value.stableWeightKg ?: session.value.liveWeightKg
+            if (kg == null || kg !in 5.0..250.0) return
+            PendingWeigh(kg, session.value.adc, session.value.algorithmId)
+        }
         val profile = home.value.active ?: return
-        val samePerson = lastSavedProfile == profile.id
-        val sameWeight = kotlin.math.abs(reading.weightKg - lastSavedWeight) < 0.05
-        if (samePerson && sameWeight && now - lastBroadcastSave < 15_000) return
-        lastBroadcastSave = now
-        lastSavedWeight = reading.weightKg
-        lastSavedProfile = profile.id
-        val adc = reading.adc.takeIf { it in 1..1000 }
         viewModelScope.launch {
-            db.measurements().insert(
+            val id = db.measurements().insert(
                 MeasurementEntity.fromReading(
                     profile = profile,
-                    takenAt = now,
-                    weightKg = reading.weightKg,
-                    adc = adc,
-                    algorithmId = reading.algorithmId,
-                    heartRate = null,
-                    temperatureC = null,
-                    scaleComposition = null,
+                    takenAt = System.currentTimeMillis(),
+                    weightKg = pending.weightKg,
+                    adc = pending.adc,
+                    algorithmId = pending.algorithmId,
+                    heartRate = session.value.heartRate,
+                    temperatureC = session.value.temperatureC,
+                    scaleComposition = session.value.composition,
+                    note = contextLabel,
                 ),
             )
-            db.profiles().update(profile.copy(lastWeightKg = reading.weightKg, lastAdc = adc ?: profile.lastAdc))
+            db.profiles().update(profile.copy(lastWeightKg = pending.weightKg, lastAdc = pending.adc ?: profile.lastAdc))
+            pendingWeigh.value = null
+            lastSaveMessage.value = "Saved ${"%.1f".format(pending.weightKg)} kg for ${profile.name}"
+            onSaved(id)
         }
     }
+
+    suspend fun measurement(id: Long): MeasurementEntity? = db.measurements().get(id)
 
     fun disconnect() = app.scale.disconnect()
 

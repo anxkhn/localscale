@@ -80,7 +80,7 @@ fun OnboardingScreen(
         ) {
             Text("Who is stepping on?", style = MaterialTheme.typography.headlineMedium)
             Text(
-                "Height, sex, and birthday stay on this phone. The scale only sends weight and impedance.",
+                "Name, height, and birthday stay on this phone. The scale only sends weight and ohms.",
                 color = MaterialTheme.colorScheme.onSurface,
             )
             OutlinedTextField(

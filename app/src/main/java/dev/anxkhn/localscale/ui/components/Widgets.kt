@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,8 +37,8 @@ import java.util.Date
 import java.util.Locale
 
 val ProfileColors = listOf(
-    0xFF2F9E6C, 0xFF1F6F8B, 0xFFC45C26, 0xFF6B4C9A,
-    0xFFB23A48, 0xFF3D7A5A, 0xFF2A5F8F, 0xFF8A6A2F,
+    0xFFD35400, 0xFF1F6F8B, 0xFF6B4C9A, 0xFF2F7D5B,
+    0xFFB23A48, 0xFF8A6A2F, 0xFF2A5F8F, 0xFF5C4A3A,
 ).map { androidx.compose.ui.graphics.Color(it) }
 
 @Composable
@@ -57,6 +58,20 @@ fun ProfileDot(profile: ProfileEntity, size: Int = 36, modifier: Modifier = Modi
 }
 
 @Composable
+fun ScreenTitle(text: String, modifier: Modifier = Modifier) {
+    Text(text, style = MaterialTheme.typography.headlineMedium, modifier = modifier.padding(bottom = 8.dp))
+}
+
+@Composable
+fun PrimaryCta(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().height(56.dp),
+        shape = RoundedCornerShape(16.dp),
+    ) { Text(text) }
+}
+
+@Composable
 fun statusColor(tone: MetricTone): Color = when (tone) {
     MetricTone.Good -> Color(0xFF1B7A4A)
     MetricTone.Warn -> Color(0xFFB86A12)
@@ -65,10 +80,19 @@ fun statusColor(tone: MetricTone): Color = when (tone) {
 }
 
 @Composable
-fun MetricTile(label: String, value: String, hint: String? = null, modifier: Modifier = Modifier, tone: MetricTone? = null) {
+fun MetricTile(
+    label: String,
+    value: String,
+    hint: String? = null,
+    modifier: Modifier = Modifier,
+    tone: MetricTone? = null,
+    onClick: (() -> Unit)? = null,
+) {
     Surface(
+        onClick = onClick ?: {},
+        enabled = onClick != null,
         modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
     ) {
@@ -85,7 +109,11 @@ fun MetricTile(label: String, value: String, hint: String? = null, modifier: Mod
 }
 
 @Composable
-fun MetricGrid(tiles: List<MetricTileData>, modifier: Modifier = Modifier) {
+fun MetricGrid(
+    tiles: List<MetricTileData>,
+    modifier: Modifier = Modifier,
+    onTile: ((MetricTileData) -> Unit)? = null,
+) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         tiles.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -96,6 +124,7 @@ fun MetricGrid(tiles: List<MetricTileData>, modifier: Modifier = Modifier) {
                         hint = tile.status?.label,
                         tone = tile.status?.tone,
                         modifier = Modifier.weight(1f),
+                        onClick = onTile?.let { { it(tile) } },
                     )
                 }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -129,7 +158,7 @@ fun Sparkline(values: List<Double>, modifier: Modifier = Modifier) {
 @Composable
 fun MeasurementRow(item: MeasurementEntity, unit: WeightUnit, onClick: () -> Unit = {}) {
     val fmt = SimpleDateFormat("EEE d MMM · HH:mm", Locale.getDefault())
-    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, tonalElevation = 1.dp) {
         Row(
             Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -137,7 +166,10 @@ fun MeasurementRow(item: MeasurementEntity, unit: WeightUnit, onClick: () -> Uni
         ) {
             Column {
                 Text(MetricMath.formatWeight(item.weightKg, unit), style = MaterialTheme.typography.titleMedium)
-                Text(fmt.format(Date(item.takenAt)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(fmt.format(Date(item.takenAt)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                item.note?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                }
             }
             Column(horizontalAlignment = Alignment.End) {
                 item.bodyFatPercent?.let {

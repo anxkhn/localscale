@@ -270,6 +270,35 @@ data class ReadingReport(
                 predictedBmr = predicted,
             )
         }
+
+        fun explain(id: String, sex: Sex, heightCm: Int, age: Int): String {
+            val ideal = MetricMath.formatWeight(ReferenceRanges.idealWeightKg(heightCm), WeightUnit.Kg)
+            val bmr = ReferenceRanges.mifflinStJeor(ReferenceRanges.idealWeightKg(heightCm), heightCm, age, sex)
+            return when (id) {
+                "weight" -> "Target around $ideal (BMI 22 for your height). Morning, after the toilet, is the most repeatable time."
+                "bmi" -> "WHO Asian bands: 18.5–22.9 standard, 23–24.9 overweight, 25+ obese. South Asian risk rises earlier than the global 25 line."
+                "fat" -> if (sex == Sex.Male) "ACE men: 6–17% athletic/fitness, 18–24% average, 25%+ high." else "ACE women: 14–24% athletic/fitness, 25–31% average, 32%+ high."
+                "muscle" -> if (sex == Sex.Male) "Typical BIA muscle rate for men is about 40–54%." else "Typical BIA muscle rate for women is about 30–47%."
+                "water" -> if (sex == Sex.Male) "Adult men usually sit around 50–65% body water." else "Adult women usually sit around 45–60% body water."
+                "bone" -> "Consumer scales estimate bone at about 3–5% of body weight. Not a DXA bone-density test."
+                "bmr" -> "Compared with Mifflin–St Jeor for your height and age. Predicted near $bmr kcal if you were at ideal weight."
+                "protein" -> "BIA protein is usually around 14–18%. It is estimated, not a lab value."
+                "age" -> "Body age is a BIA guess from BMI versus your real age of $age. Treat it as a trend, not a diagnosis."
+                "visceral" -> "BIA visceral index: 1–9 typical, 10–14 high, 15+ very high. Not a CT scan."
+                "subcut" -> "Fat under the skin. Often a bit high when total body fat is high."
+                "ideal" -> "BMI 22 × height². For you that is $ideal."
+                "control" -> "Current weight minus that BMI 22 target. Negative means you are under it."
+                "fatMass" -> "Weight × body-fat percent. Comes down if either weight or fat % comes down."
+                "lean" -> "Everything that is not fat: muscle, bone, water, organs."
+                "muscleMass" -> "Weight × muscle percent. A BIA estimate, not a gym DEXAscan."
+                "proteinMass" -> "Weight × protein percent. Same caveat: estimated from impedance."
+                "obese", "index" -> "Obesity rating follows WHO Asian BMI. Index is current ÷ ideal × 100. 90–110 is near target."
+                "type" -> "A simple label from fat % and muscle %. Not a medical class."
+                "hr" -> "Heart rate from the scale if it sent one."
+                "adc" -> "Raw foot-pad impedance in ohms. The scale’s only real extra number besides weight."
+                else -> ReadingReport.DISCLAIMER
+            }
+        }
     }
 }
 
